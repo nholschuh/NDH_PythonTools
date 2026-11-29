@@ -23,7 +23,22 @@ def ParseGradescopeGrades_Corrections(original_fn,revisions_fn,correction_frac=0
     %%%%%%%%%%%%%%%
     % The outputs are:
     %
-    %     Nothing
+    %     A dictionary with the same structure as the output of ParseGradescopeGrades,
+    %     where the scores are the post-correction scores (original plus the fraction of
+    %     recovered points), together with the pieces specific to the correction process:
+    %
+    %     First_Names, Last_Names, Email -- the roster, in the order of the original export
+    %     final_score -- original score plus corrections, per student
+    %     max_possible_score -- the total points on the original exam
+    %     scores_array -- (nstudents,nquestions) post-correction scores
+    %     question_names, question_value, question_mean_score -- per question
+    %     correction, correction_total -- the points recovered, per question and summed
+    %     original_scores_array, original_score, original_score_percent -- before corrections
+    %     revision_scores_array, revision_score -- the revised exam on its own
+    %     final_score_percent -- final_score as a percentage of max_possible_score
+    %     submitted -- boolean, False for students who never handed anything in
+    %     original_summary, revision_summary -- the two ParseGradescopeGrades-style dicts
+    %                                           parsed out of each export
     %
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     """ 
@@ -201,3 +216,23 @@ def ParseGradescopeGrades_Corrections(original_fn,revisions_fn,correction_frac=0
     if print_corrections == 2:
         for ind0,name in enumerate(name_strings):
             print('%-*s -- Corrections: %*.3f' % (name_width,name,correction_width,correction_total[ind0]))
+
+    ###### The returned dictionary carries the same keys as ParseGradescopeGrades, so anything written
+    ###### against that output works here unchanged. 'scores_array' and 'final_score' are the
+    ###### post-correction values -- the thing the grade is actually based on -- and the original and
+    ###### revision scores are kept alongside them rather than replacing them.
+    final_scores_array = original_score+correction
+    final_question_mean = np.mean(final_scores_array,axis=0)
+
+    return {'First_Names': grades_dicts[0]['First_Names'], 'Last_Names': grades_dicts[0]['Last_Names'],
+            'Email': grades_dicts[0]['Email'], 'final_score': final_total,
+            'max_possible_score': original_max, 'scores_array': final_scores_array,
+            'question_names': grades_dicts[0]['question_names'], 'question_value': grades_dicts[0]['question_value'],
+            'question_mean_score': final_question_mean,
+            'correction': correction, 'correction_total': correction_total,
+            'original_scores_array': original_score, 'original_score': original_total,
+            'original_score_percent': original_total_percent,
+            'revision_scores_array': grades_dicts[1]['scores_array'],
+            'revision_score': np.sum(grades_dicts[1]['scores_array'],axis=1),
+            'final_score_percent': final_total_percent, 'submitted': submitted,
+            'original_summary': grades_dicts[0], 'revision_summary': grades_dicts[1]}
